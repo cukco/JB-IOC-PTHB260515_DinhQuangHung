@@ -2,7 +2,9 @@ package com.example.JB_IOC_PTHB260515_DinhQuangHung.Service;
 
 import com.example.JB_IOC_PTHB260515_DinhQuangHung.DTO.BuildingCreateDTO;
 import com.example.JB_IOC_PTHB260515_DinhQuangHung.DTO.BuildingResponseDTO;
+import com.example.JB_IOC_PTHB260515_DinhQuangHung.DTO.BuildingUpdateDTO;
 import com.example.JB_IOC_PTHB260515_DinhQuangHung.Exception.BuildingStatus;
+import com.example.JB_IOC_PTHB260515_DinhQuangHung.Exception.DuplicateResourceException;
 import com.example.JB_IOC_PTHB260515_DinhQuangHung.Exception.ResourceNotFound;
 import com.example.JB_IOC_PTHB260515_DinhQuangHung.Model.Building;
 import com.example.JB_IOC_PTHB260515_DinhQuangHung.Repository.BuildingRepo;
@@ -41,9 +43,12 @@ public class BuildingService {
 
     public BuildingResponseDTO save(BuildingCreateDTO  dto) {
         if(buildingRepo.existsBuildingBybuilding_name(dto.getBuilding_name())) {
-            throw new DuplicateKeyException("Building already exists");
+            throw new DuplicateResourceException("Building with name" +dto.getBuilding_name() + " already exists");
         }
         if(dto.getStatus()==null) {dto.setStatus(1);}
+        if(dto.getImage()==null || dto.getImage().isEmpty() || (dto.getDesign()==null || dto.getDesign().isBlank())) {
+            throw new IllegalArgumentException("Design cannot be empty");
+        }
         Building building = mapper.map(dto, Building.class);
         if(dto.getImage() != null && !dto.getImage().isEmpty()) {
             String url=cloudinaryService.uploadImage(dto.getImage(),"Building_Design");
@@ -53,27 +58,36 @@ public class BuildingService {
         return mapper.map(building, BuildingResponseDTO.class);
     }
 
-    public BuildingResponseDTO update(Long id,BuildingCreateDTO  dto) {
+    public BuildingResponseDTO update(Long id, BuildingUpdateDTO dto) {
         Building building = buildingRepo.findById(id).orElseThrow(()->new ResourceNotFound("Building with id " + id+" not found"));
-        if(buildingRepo.existsBuildingBybuilding_name(dto.getBuilding_name())) {
-            throw new DuplicateKeyException("Building already exists");
+        if(buildingRepo.existsByBuilding_nameAndId(dto.getBuilding_name(),id)) {
+            throw new DuplicateResourceException("Building already exists");
         }
+        String existingDesign=building.getDesign();
+
         if(dto.getStatus()==null) {dto.setStatus(1);}
+
         mapper.map(dto, building);
+
         if(dto.getImage() != null && !dto.getImage().isEmpty()) {
             String url=cloudinaryService.uploadImage(dto.getImage(),"Building_Design");
             building.setDesign(url);
-        }
+        }else if(dto.getDesign()!=null && !dto.getDesign().isBlank()) {
+            building.setDesign(dto.getDesign());
+        }else building.setDesign(existingDesign);
         buildingRepo.save(building);
         return mapper.map(building, BuildingResponseDTO.class);
     }
 
-    public BuildingResponseDTO updateStaus(Long id) {
+    public BuildingResponseDTO updateStaus(Long id,Integer status) {
         Building building = buildingRepo.findById(id).orElseThrow(()->new ResourceNotFound("Building with id " + id+" not found"));
         if(building.getStatus()==2){
             throw new BuildingStatus("Cannot update building status that its value is 2");
         }
-        building.setStatus(2);
+        if(status==null || (status!=0 && status!=1 && status!=2) ) {
+            throw new BuildingStatus("Invalid status value");
+        }
+        building.setStatus(status);
         buildingRepo.save(building);
         return mapper.map(building, BuildingResponseDTO.class);
     }

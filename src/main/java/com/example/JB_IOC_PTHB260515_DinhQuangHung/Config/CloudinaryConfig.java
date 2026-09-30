@@ -1,8 +1,7 @@
 package com.example.JB_IOC_PTHB260515_DinhQuangHung.Config;
 
 import com.cloudinary.Cloudinary;
-import lombok.Value;
-import org.springframework.beans.factory.support.ManagedProperties;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 

@@ -1,15 +1,10 @@
 package com.example.JB_IOC_PTHB260515_DinhQuangHung.Model;
 
 import jakarta.persistence.*;
-import jdk.jshell.Snippet;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import tools.jackson.databind.node.BigIntegerNode;
-
-import java.math.BigInteger;
 import java.time.LocalDate;
-import java.util.Date;
 
 @Data
 @Entity
@@ -47,5 +42,12 @@ public class Building {
 
     @Column
     private Integer status;
+
+    @PrePersist
+    public void prePersist() {
+        if(this.status==null) {
+            this.status=1;
+        }
+    }
 
 }

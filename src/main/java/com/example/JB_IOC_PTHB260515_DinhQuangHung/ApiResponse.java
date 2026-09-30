@@ -11,6 +11,6 @@ public class ApiResponse<T> {
     private boolean success;
     private String message;
     private T data;
-    private String error;
-    private int HttpStatus;
+    private Object errors;
+    private int httpStatus;
 }
